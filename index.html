@@ -1,0 +1,620 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carta de San Valentin</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg1: #1a0b1e;
+      --bg2: #3c1833;
+      --env: #f9d7df;
+      --env-dark: #efbecb;
+      --paper: #fffaf7;
+      --accent: #e83f7b;
+      --ink: #5a2438;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      position: relative;
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: white;
+      background:
+        radial-gradient(circle at 20% 20%, #6a2450 0%, transparent 35%),
+        radial-gradient(circle at 80% 70%, #5a1e45 0%, transparent 35%),
+        linear-gradient(140deg, var(--bg1), var(--bg2));
+      overflow: hidden;
+    }
+
+    .photo-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(40, 18, 34, 0.42), rgba(40, 18, 34, 0.42)),
+        url("fondo-pareja.jpg");
+      background-size: 78vmin auto;
+      background-position: center 14%;
+      background-repeat: no-repeat;
+      filter: saturate(0.88) contrast(0.9) brightness(0.92);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .bg-hearts {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .bg-heart {
+      position: absolute;
+      color: var(--c);
+      opacity: 0.1;
+      font-size: var(--size);
+      animation: drift var(--dur) ease-in-out infinite;
+      animation-delay: var(--delay);
+      filter: blur(0.3px);
+    }
+
+    @keyframes drift {
+      0% { transform: translateY(0) translateX(0) rotate(0deg); }
+      50% { transform: translateY(-16px) translateX(6px) rotate(4deg); }
+      100% { transform: translateY(0) translateX(0) rotate(0deg); }
+    }
+
+    .scene {
+      position: relative;
+      z-index: 3;
+      width: min(92vw, 520px);
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+    }
+
+    .hint {
+      margin: 0 0 18px;
+      color: #ffd9e9;
+      font-size: 0.98rem;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+    }
+
+    .countdown {
+      margin: 0 0 12px;
+      color: #ffe6f2;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+    }
+
+    .time-sync {
+      margin: 0 auto 12px;
+      width: min(100%, 420px);
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(4px);
+    }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .time-box {
+      text-align: center;
+      color: #ffe6f1;
+    }
+
+    .time-city {
+      display: block;
+      font-size: 0.75rem;
+      opacity: 0.9;
+      margin-bottom: 2px;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+    }
+
+    .time-value {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff9fc;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+    }
+
+    .time-note {
+      margin: 0;
+      text-align: center;
+      font-size: 0.76rem;
+      color: #ffd9e9;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.35);
+    }
+
+    .envelope-wrap {
+      position: relative;
+      width: 100%;
+      height: 370px;
+      display: grid;
+      place-items: end center;
+      perspective: 900px;
+    }
+
+    .envelope {
+      position: relative;
+      width: min(88vw, 430px);
+      height: 270px;
+      overflow: hidden;
+      filter: drop-shadow(0 16px 25px rgba(0,0,0,0.28));
+    }
+
+    .body {
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 210px;
+      background: var(--env);
+      border-radius: 0 0 16px 16px;
+      overflow: hidden;
+      z-index: 5;
+    }
+
+    .body::before,
+    .body::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 50%;
+      height: 100%;
+      background: var(--env-dark);
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
+    }
+
+    .body::before { left: 0; }
+    .body::after {
+      right: 0;
+      transform: scaleX(-1);
+    }
+
+    .flap {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      width: 100%;
+      height: 160px;
+      background: var(--env-dark);
+      clip-path: polygon(50% 100%, 0 0, 100% 0);
+      transform-origin: top;
+      transition: transform 0.8s ease;
+      z-index: 6;
+    }
+
+    .seal-btn {
+      position: absolute;
+      left: 50%;
+      top: 120px;
+      transform: translateX(-50%);
+      border: 0;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 7;
+      box-shadow: 0 8px 16px rgba(232, 63, 123, 0.45);
+      transition: transform 0.2s ease;
+    }
+
+    .seal-btn:hover { transform: translateX(-50%) scale(1.06); }
+    .seal-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: translateX(-50%) scale(1);
+      box-shadow: 0 4px 10px rgba(232, 63, 123, 0.3);
+    }
+
+    .letter {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%) translateY(165px);
+      width: calc(100% - 36px);
+      height: 210px;
+      background: var(--paper);
+      border-radius: 12px;
+      padding: 18px 18px 16px;
+      color: var(--ink);
+      z-index: 4;
+      transition: transform 0.85s ease;
+      overflow: auto;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+      line-height: 1.45;
+      text-align: left;
+    }
+
+    .letter h2 {
+      margin: 0 0 10px;
+      font-size: 1.2rem;
+      color: #912f56;
+    }
+
+    .letter-text {
+      margin: 0;
+      white-space: pre-line;
+    }
+
+    .egg-btn {
+      margin-top: 10px;
+      border: 0;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: #fff7fb;
+      background: #bf4a77;
+    }
+
+    .distance-panel {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(191, 74, 119, 0.12);
+      border: 1px solid rgba(145, 47, 86, 0.24);
+    }
+
+    .distance-panel p {
+      margin: 0 0 6px;
+      font-size: 0.82rem;
+    }
+
+    .km-value {
+      font-weight: 700;
+      color: #8c2e54;
+    }
+
+    #mapa {
+      width: 100%;
+      height: 220px;
+      display: block;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      z-index: 1;
+    }
+
+    .leaflet-layer,
+    .leaflet-control-zoom-in,
+    .leaflet-control-zoom-out,
+    .leaflet-control-attribution {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+    }
+
+    .map-note {
+      font-size: 0.76rem;
+      color: #7c3e57;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .open .flap { transform: rotateX(180deg); }
+    .open { overflow: visible; }
+    .open .letter {
+      z-index: 8;
+      transform: translateX(-50%) translateY(-70px);
+    }
+
+    .pixel-heart {
+      position: fixed;
+      top: 100vh;
+      width: 6px;
+      height: 6px;
+      background: var(--pixel-color, #f8a5c2);
+      box-shadow:
+        6px 0 0 var(--pixel-color, #f8a5c2),
+        18px 0 0 var(--pixel-color, #f8a5c2),
+        0 6px 0 var(--pixel-color, #f8a5c2),
+        12px 6px 0 var(--pixel-color, #f8a5c2),
+        24px 6px 0 var(--pixel-color, #f8a5c2),
+        0 12px 0 var(--pixel-color, #f8a5c2),
+        6px 12px 0 var(--pixel-color, #f8a5c2),
+        12px 12px 0 var(--pixel-color, #f8a5c2),
+        18px 12px 0 var(--pixel-color, #f8a5c2),
+        24px 12px 0 var(--pixel-color, #f8a5c2),
+        6px 18px 0 var(--pixel-color, #f8a5c2),
+        12px 18px 0 var(--pixel-color, #f8a5c2),
+        18px 18px 0 var(--pixel-color, #f8a5c2),
+        12px 24px 0 var(--pixel-color, #f8a5c2);
+      transform-origin: center;
+      pointer-events: none;
+      animation: up 4.8s linear forwards;
+      z-index: 20;
+    }
+
+    @keyframes up {
+      0% { transform: translateY(15vh) scale(var(--s, 1)); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateY(-115vh) scale(calc(var(--s, 1) * 1.3)); opacity: 0; }
+    }
+
+    @media (max-width: 520px) {
+      .photo-bg {
+        background-size: 98vw auto;
+        background-position: center 18%;
+      }
+      .envelope-wrap { height: 390px; }
+      .letter { height: 230px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="photo-bg" aria-hidden="true"></div>
+  <div class="bg-hearts" id="bgHearts" aria-hidden="true"></div>
+  <section class="scene">
+    <h1>Una carta para ti</h1>
+    <p class="hint"></p>
+    <p class="countdown" id="countdownText">La carta se abre en 6s...</p>
+    <div class="time-sync" aria-label="Sincronizacion de hora">
+      <div class="time-grid">
+        <div class="time-box">
+          <span class="time-city">SPS</span>
+          <span class="time-value" id="timeSps">--:--:--</span>
+        </div>
+        <div class="time-box">
+          <span class="time-city">Culiacan</span>
+          <span class="time-value" id="timeCuliacan">--:--:--</span>
+        </div>
+      </div>
+      <p class="time-note">No importa la hora, siempre pienso en ti.</p>
+    </div>
+    <audio id="musica" src="until-i-found-you-instrumental.mp3" preload="auto" loop></audio>
+
+    <div class="envelope-wrap" id="envelopeWrap">
+      <div class="envelope" id="envelope">
+        <div class="flap"></div>
+        <button class="seal-btn" id="openBtn" aria-label="Abrir carta">❤</button>
+        <article class="letter">
+          <h2>Mi amor,</h2>
+          <p id="textoCarta" class="letter-text"></p>
+          <button id="distanciaBtn" class="egg-btn hidden" type="button">Que tan lejos estamos tu y yo?</button>
+          <div id="distancePanel" class="distance-panel hidden">
+            <p id="distanceText"></p>
+            <div id="mapa" aria-label="Mapa de distancia"></div>
+            <p class="map-note">Lejos en kilometros, pero a un clic de distancia y del mismo corazon.</p>
+          </div>
+        </article>
+        <div class="body"></div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const envelope = document.getElementById("envelope");
+    const openBtn = document.getElementById("openBtn");
+    const musica = document.getElementById("musica");
+    const countdownText = document.getElementById("countdownText");
+    const timeSps = document.getElementById("timeSps");
+    const timeCuliacan = document.getElementById("timeCuliacan");
+    const bgHearts = document.getElementById("bgHearts");
+    const textoCarta = document.getElementById("textoCarta");
+    const distanciaBtn = document.getElementById("distanciaBtn");
+    const distancePanel = document.getElementById("distancePanel");
+    const distanceText = document.getElementById("distanceText");
+    const cartaCompleta = "Hoy queria regalarte algo distinto: una carta que puedas abrir cuando quieras sonreir. \\n\\n A veces es dificil explicarle a la gente como puedo querer tanto a alguien a quien nunca he tenido frente a mi, pero tu y yo sabemos que lo que sentimos es mas real que cualquier cosa. No necesito tocarte para sentirte cerca porque te llevo en mi mente y en mi corazon todo el dia. \\n\\n Gracias por ser mi compania, mi apoyo y mi alegria a traves de la pantalla, aunque en estos momentos no estemos juntos. Se que la distancia es solo una prueba y que el premio sera ese abrazo que nos debemos. Te amo muchisimo y ya sueno con el dia en que por fin rompamos esa barrera. \\n\\n Feliz San Valentin. Te elijo hoy y siempre. Con amor, Xavier";
+    const from = { pais: "Honduras", ciudad: "San Pedro Sula", lat: 15.5042, lon: -88.0250 };
+    const to = { pais: "Mexico", ciudad: "Culiacan", lat: 24.8091, lon: -107.3940 };
+    let currentDistanceKm = 0;
+    let typingIndex = 0;
+    let typingTimer = null;
+    let isOpen = false;
+    let mapInstance = null;
+    const clockFmt = { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false };
+    let lockSeconds = 6;
+    let lockTimer = null;
+
+    openBtn.addEventListener("click", () => {
+      if (openBtn.disabled) return;
+      if (isOpen) {
+        closeEnvelope();
+      } else {
+        openEnvelope();
+      }
+    });
+
+    function openEnvelope() {
+      isOpen = true;
+      envelope.classList.add("open");
+      openBtn.textContent = "✦";
+      launchHearts();
+      startTypewriter();
+    }
+
+    function closeEnvelope() {
+      isOpen = false;
+      envelope.classList.remove("open");
+      openBtn.textContent = "❤";
+      clearTimeout(typingTimer);
+      textoCarta.textContent = "";
+      distanciaBtn.classList.add("hidden");
+      distancePanel.classList.add("hidden");
+    }
+
+    function tryPlayMusic() {
+      musica.play().catch(() => {});
+    }
+
+    function renderLockCountdown() {
+      if (lockSeconds > 0) {
+        countdownText.textContent = "La carta se abre en " + lockSeconds + "s...";
+      } else {
+        countdownText.textContent = " ";
+      }
+    }
+
+    function startLockedIntro() {
+      openBtn.disabled = true;
+      renderLockCountdown();
+      lockTimer = setInterval(() => {
+        lockSeconds -= 1;
+        renderLockCountdown();
+        if (lockSeconds <= 0) {
+          clearInterval(lockTimer);
+          openBtn.disabled = false;
+          openEnvelope();
+        }
+      }, 1000);
+    }
+
+    function startTypewriter() {
+      clearTimeout(typingTimer);
+      typingIndex = 0;
+      textoCarta.textContent = "";
+      writeNextChar();
+    }
+
+    function writeNextChar() {
+      if (!isOpen) return;
+      if (typingIndex >= cartaCompleta.length) {
+        distanciaBtn.classList.remove("hidden");
+        return;
+      }
+      textoCarta.textContent += cartaCompleta.charAt(typingIndex);
+      typingIndex += 1;
+      typingTimer = setTimeout(writeNextChar, 44);
+    }
+
+    distanciaBtn.addEventListener("click", () => {
+      const willOpen = distancePanel.classList.contains("hidden");
+      distancePanel.classList.toggle("hidden");
+      if (willOpen) {
+        renderDistanceInfo();
+        initDistanceMap();
+        mapInstance.invalidateSize();
+        animateDistance(currentDistanceKm);
+      }
+    });
+
+    function haversineKm(a, b) {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(b.lat - a.lat);
+      const dLon = toRad(b.lon - a.lon);
+      const la1 = toRad(a.lat);
+      const la2 = toRad(b.lat);
+      const x = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)));
+    }
+
+    function renderDistanceInfo() {
+      const km = haversineKm(from, to);
+      currentDistanceKm = km;
+      distanceText.innerHTML = from.ciudad + ", " + from.pais + " a " + to.ciudad + ", " + to.pais + ": <span id='kmValue' class='km-value'>0</span> km aprox.";
+    }
+
+    function initDistanceMap() {
+      if (mapInstance) return;
+
+      const center = [(from.lat + to.lat) / 2, (from.lon + to.lon) / 2];
+      mapInstance = L.map("mapa", { zoomControl: true }).setView(center, 4);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(mapInstance);
+
+      const sanPedro = [from.lat, from.lon];
+      const culiacan = [to.lat, to.lon];
+
+      L.marker(sanPedro).addTo(mapInstance).bindPopup("<b>Yo (San Pedro Sula)</b><br>Aqui estoy pensandote.");
+      L.marker(culiacan).addTo(mapInstance).bindPopup("<b>Tu (Culiacan)</b><br>Donde quiero estar.");
+
+      const line = L.polyline([sanPedro, culiacan], {
+        color: "#bf4a77",
+        weight: 3,
+        dashArray: "10, 10"
+      }).addTo(mapInstance);
+
+      mapInstance.fitBounds(line.getBounds(), { padding: [30, 30] });
+    }
+
+    function updateClocks() {
+      const now = new Date();
+      timeSps.textContent = new Intl.DateTimeFormat("es-HN", { ...clockFmt, timeZone: "America/Tegucigalpa" }).format(now);
+      timeCuliacan.textContent = new Intl.DateTimeFormat("es-MX", { ...clockFmt, timeZone: "America/Mazatlan" }).format(now);
+    }
+
+    function animateDistance(target) {
+      const kmValue = document.getElementById("kmValue");
+      if (!kmValue) return;
+      const duration = 1300;
+      const start = performance.now();
+
+      function step(now) {
+        const progress = Math.min((now - start) / duration, 1);
+        const value = Math.round(target * progress);
+        kmValue.textContent = value.toLocaleString("es-HN");
+        if (progress < 1) requestAnimationFrame(step);
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    function launchHearts() {
+      const colors = ["#f7b7d2", "#f9c9df", "#cfe8ff", "#fbe3c6"];
+      for (let i = 0; i < 18; i += 1) {
+        setTimeout(() => {
+          const pixel = document.createElement("div");
+          pixel.className = "pixel-heart";
+          pixel.style.left = Math.random() * 100 + "vw";
+          pixel.style.setProperty("--pixel-color", colors[Math.floor(Math.random() * colors.length)]);
+          pixel.style.setProperty("--s", (0.7 + Math.random() * 1.1).toFixed(2));
+          pixel.style.animationDuration = (4 + Math.random() * 2.5).toFixed(2) + "s";
+          document.body.appendChild(pixel);
+          setTimeout(() => pixel.remove(), 5200);
+        }, i * 100);
+      }
+    }
+
+    function renderPastelBackground() {
+      const colors = ["#ffd7e8", "#ffe9f2", "#e2f3ff", "#fff0d9"];
+      for (let i = 0; i < 32; i += 1) {
+        const heart = document.createElement("span");
+        heart.className = "bg-heart";
+        heart.textContent = "❤";
+        heart.style.left = Math.random() * 100 + "%";
+        heart.style.top = Math.random() * 100 + "%";
+        heart.style.setProperty("--c", colors[Math.floor(Math.random() * colors.length)]);
+        heart.style.setProperty("--size", (14 + Math.random() * 18).toFixed(0) + "px");
+        heart.style.setProperty("--dur", (8 + Math.random() * 10).toFixed(1) + "s");
+        heart.style.setProperty("--delay", (-Math.random() * 10).toFixed(1) + "s");
+        bgHearts.appendChild(heart);
+      }
+    }
+
+    renderPastelBackground();
+    renderDistanceInfo();
+    updateClocks();
+    startLockedIntro();
+    tryPlayMusic();
+    document.addEventListener("pointerdown", tryPlayMusic, { once: true });
+    setInterval(updateClocks, 1000);
+  </script>
+</body>
+</html>
